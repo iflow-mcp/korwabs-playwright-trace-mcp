@@ -50,13 +50,13 @@ const scroll = defineTool({
       action: async () => {
         const tab = context.currentTabOrDie();
         try {
-          await tab.page.evaluate((x, y, behavior) => {
+          await tab.page.evaluate(`
             window.scrollBy({
-              left: x,
-              top: y,
-              behavior
+              left: ${x},
+              top: ${y},
+              behavior: '${behavior}'
             });
-          }, x, y, behavior);
+          `);
           
           return {
             content: [{
@@ -104,9 +104,7 @@ const scrollToElement = defineTool({
     const code = [
       `// 요소로 스크롤`,
       `const elementHandle = await page.locator('aria-ref=${ref}');`,
-      `await elementHandle.scrollIntoViewIfNeeded({`,
-      `  behavior: '${behavior}',`,
-      `});`,
+      `await elementHandle.scrollIntoViewIfNeeded();`,
     ];
 
     return {
@@ -115,9 +113,7 @@ const scrollToElement = defineTool({
         const tab = context.currentTabOrDie();
         try {
           const locator = tab.snapshotOrDie().refLocator(ref);
-          await locator.scrollIntoViewIfNeeded({
-            behavior: behavior as 'auto' | 'smooth',
-          });
+          await locator.scrollIntoViewIfNeeded();
           
           return {
             content: [{
@@ -174,13 +170,13 @@ const scrollToPosition = defineTool({
       action: async () => {
         const tab = context.currentTabOrDie();
         try {
-          await tab.page.evaluate((x, y, behavior) => {
+          await tab.page.evaluate(`
             window.scrollTo({
-              left: x,
-              top: y,
-              behavior
+              left: ${x},
+              top: ${y},
+              behavior: '${behavior}'
             });
-          }, x, y, behavior);
+          `);
           
           return {
             content: [{
@@ -243,10 +239,10 @@ const autoScroll = defineTool({
       action: async () => {
         const tab = context.currentTabOrDie();
         try {
-          let scrollCount = 0;
-          
-          await tab.page.evaluate(async (distance, delay) => {
-            return await new Promise<number>((resolve) => {
+          const scrollCount = await tab.page.evaluate(`
+            const distance = ${distance};
+            const delay = ${delay};
+            return new Promise((resolve) => {
               let totalHeight = 0;
               let count = 0;
               const timer = setInterval(() => {
@@ -261,9 +257,7 @@ const autoScroll = defineTool({
                 }
               }, delay);
             });
-          }, distance, delay).then(count => {
-            scrollCount = count;
-          });
+          `) as number;
           
           return {
             content: [{
